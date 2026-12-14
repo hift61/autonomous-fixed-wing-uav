@@ -10,6 +10,13 @@
 namespace {
 constexpr uint8_t MPU_ADDR = 0x68;
 constexpr uint8_t BMP_ADDR = 0x76;
+#if CONFIG_IDF_TARGET_ESP32S3
+constexpr int i2cSda = 4;
+constexpr int i2cScl = 5;
+#else
+constexpr int i2cSda = 21;
+constexpr int i2cScl = 22;
+#endif
 constexpr float METERS_PER_DEGREE = 111319.49f;
 constexpr float GPS_POSITION_GAIN = 0.6f;
 constexpr float GPS_VELOCITY_GAIN = 0.15f;
@@ -26,13 +33,12 @@ double originLon = 0.0;
 float originCosLat = 1.0f;
 uint32_t lastGpsFixMs = 0;
 uint32_t lastBmpReadMs = 0;
-uint32_t lastImuReadMs = 0;
 float baroReferencePa = 0.0f;
 float previousBaroRelativeM = 0.0f;
 }
 
 void Sensors_begin() {
-    Wire.begin(21, 22);
+    Wire.begin(i2cSda, i2cScl);
     Serial2.begin(9600, SERIAL_8N1, 16, 17);
 
     imu.setMagneticDeclination(0.0f);  // Output magnetic heading, not true north.
@@ -46,13 +52,13 @@ void Sensors_update() {
 
     if (imuReady && imu.update()) {
         state.imu_valid = true;
-        lastImuReadMs = now;
+        state.imu_sample_ms = now;
         state.roll_deg = imu.getRoll();
         state.pitch_deg = imu.getPitch();
         state.magnetic_heading_deg = imu.getYaw();
         state.magnetic_heading_valid = true;
     }
-    if (lastImuReadMs == 0 || now - lastImuReadMs > 500) {
+    if (now - state.imu_sample_ms > 500) {
         state.imu_valid = false;
         state.magnetic_heading_valid = false;
     }

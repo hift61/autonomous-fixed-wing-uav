@@ -26,6 +26,7 @@ struct SensorState {
     float temperature_c = 0.0f;
     float pressure_pa = 0.0f;
     uint32_t updated_ms = 0;
+    uint32_t imu_sample_ms = 0;
 };
 
 void Sensors_begin();
